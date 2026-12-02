@@ -184,7 +184,22 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .settings-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;font-size:14px;color:var(--ink);cursor:pointer;transition:background .15s ease}
 .settings-item:hover{background:var(--surface-soft)}
 .settings-item svg{color:var(--charcoal);flex:none}
-.section-title{font-size:18px;font-weight:600;color:var(--ink-deep);margin-top:4px}
+.section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px;font-weight:600;color:var(--ink-deep);margin-top:4px}
+.section-title-main{display:flex;align-items:center;gap:8px}
+.section-action{font-family:var(--font-cn);font-size:12px;font-weight:500;padding:5px 12px;color:var(--steel)}
+.section-action:hover{color:var(--charcoal)}
+/* 研究表：隐藏明细列（周期费用 / 账单内测量 / 账单费用 / 研究ID）
+   注意必须同时把剩余列按原宽度比例撑开：行是 justify-content:space-between，
+   少了四列后固定宽度总和远小于卡片宽度，会拉开巨大间隙。 */
+.table-card.cols-collapsed .col-detail{display:none}
+.table-card.cols-collapsed .table-head,
+.table-card.cols-collapsed .table-row,
+.table-card.cols-collapsed .total-row{justify-content:flex-start}
+.table-card.cols-collapsed .rw110{flex:110 1 auto}
+.table-card.cols-collapsed .rw190{flex:190 1 auto}
+.table-card.cols-collapsed .rw70{flex:70 1 auto}
+.table-card.cols-collapsed .rw130{flex:130 1 auto}
+.table-card.cols-collapsed .rw140{flex:140 1 auto}
 .study-price{display:inline-block;min-width:28px}
 .total-row{height:52px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;background:var(--total-bg);border-radius:0 0 15px 15px}
 .total-row .td{font-weight:600;color:var(--ink-deep)}
@@ -482,18 +497,18 @@ button:disabled{cursor:not-allowed;opacity:.45}
       </div>
     </div>
 
-    <div class="section-title" data-page-node-id="X2KWdSDHSRaJclHeaaC020"><span data-i18n="study_table_title">研究表</span><span class="refreshing" id="study-refreshing" data-page-node-id="aHi2vifMhhD7h94X0jEUXW"></span></div>
-    <div class="table-card" style="padding-bottom:0" data-page-node-id="UT65qXacpMirbub4v5iaKn">
+    <div class="section-title" data-page-node-id="X2KWdSDHSRaJclHeaaC020"><span class="section-title-main"><span data-i18n="study_table_title">研究表</span><span class="refreshing" id="study-refreshing" data-page-node-id="aHi2vifMhhD7h94X0jEUXW"></span></span><button type="button" class="btn-mini section-action" id="study-cols-toggle" data-i18n="study_cols_hide" data-i18n-title="study_cols_hint" title="切换「周期费用 / 账单内测量 / 账单费用 / 研究ID」四列的显示">隐藏明细列</button></div>
+    <div class="table-card" id="study-table-card" style="padding-bottom:0" data-page-node-id="UT65qXacpMirbub4v5iaKn">
       <div class="table-head" data-page-node-id="CmZiQk2wFg3cJ63jbI7zHv">
         <span class="th rw110" id="th-created" data-page-node-id="qGhjvDniQWfTFvtKJrk5qj">创建日期</span>
         <span class="th rw190" id="th-name" data-page-node-id="4SpGNGV2kkSgyslZgmbjWh">研究名称</span>
         <span class="th rw70" id="th-status" data-page-node-id="FU91dLaT0iHTyK3HYPWLtO">状态</span>
         <span class="th rw130" id="th-unitprice" data-page-node-id="HSH3BeRJglTFX4bRtfpE5z">单价(元/次)</span>
         <span class="th rw140" id="th-period-success" data-page-node-id="j66QGHBVmbQt83LXn4MNOI">周期内测量(次)</span>
-        <span class="th rw140" id="th-period-cost" data-page-node-id="1IVW8m9R3YqhZYrFKq0iZU">周期费用(元)</span>
-        <span class="th rw140" id="th-billing-success" data-page-node-id="13HcC6aPvSmiU6B1S1RqHG">账单内测量(次)</span>
-        <span class="th rw130" id="th-billing-cost" data-page-node-id="U99c36AtFZqpXG3dm71PdH">账单费用(元)</span>
-        <span class="th rw150" id="th-study-id" data-page-node-id="0wMiO7vRxT5WJGDtBq7GAG">研究ID</span>
+        <span class="th rw140 col-detail" id="th-period-cost" data-page-node-id="1IVW8m9R3YqhZYrFKq0iZU">周期费用(元)</span>
+        <span class="th rw140 col-detail" id="th-billing-success" data-page-node-id="13HcC6aPvSmiU6B1S1RqHG">账单内测量(次)</span>
+        <span class="th rw130 col-detail" id="th-billing-cost" data-page-node-id="U99c36AtFZqpXG3dm71PdH">账单费用(元)</span>
+        <span class="th rw150 col-detail" id="th-study-id" data-page-node-id="0wMiO7vRxT5WJGDtBq7GAG">研究ID</span>
       </div>
       <div id="research-rows" data-page-node-id="bRpz6MLydMMh5sJPAQpeFt"></div>
       <div class="total-row" data-page-node-id="7kHBR1qKrwz391TiSInUuS">
@@ -502,10 +517,10 @@ button:disabled{cursor:not-allowed;opacity:.45}
         <span class="td dash rw70" data-page-node-id="GNSdVtO0HI7AXvSXQUDkam">—</span>
         <span class="td dash rw130" data-page-node-id="pLTGtALugjdpxwOUmznTlr">—</span>
         <span class="td rw140" id="d-total-period-success" data-page-node-id="AJ48s4diIIvNLLefdOArTO">-</span>
-        <span class="td rw140" id="d-total-period-cost" data-page-node-id="QwtAvVlcS5uuykYg7Otcex">-</span>
-        <span class="td rw140" id="d-total-billing-success" data-page-node-id="2EvRbCHgqnoT2vuOTWJoYa">0</span>
-        <span class="td rw130" id="d-total-billing-cost" data-page-node-id="wvABJlDF5ftwG6ITW3sf7d">0</span>
-        <span class="td dash rw150" data-page-node-id="3RLyqEWkdi9W6coaR1rJLj">—</span>
+        <span class="td rw140 col-detail" id="d-total-period-cost" data-page-node-id="QwtAvVlcS5uuykYg7Otcex">-</span>
+        <span class="td rw140 col-detail" id="d-total-billing-success" data-page-node-id="2EvRbCHgqnoT2vuOTWJoYa">0</span>
+        <span class="td rw130 col-detail" id="d-total-billing-cost" data-page-node-id="wvABJlDF5ftwG6ITW3sf7d">0</span>
+        <span class="td dash rw150 col-detail" data-page-node-id="3RLyqEWkdi9W6coaR1rJLj">—</span>
       </div>
     </div>
     <div class="detail-hint" data-page-node-id="8CkmIibo7vf8TyTT7IGT1x" data-i18n="detail_edit_hint">单价与账单开始日期支持在线修改，点击字段旁的图标即可编辑</div>

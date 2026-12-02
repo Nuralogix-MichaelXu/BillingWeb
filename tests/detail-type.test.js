@@ -136,8 +136,14 @@ check("表格·数值 14px", px(eNum), 14);
 [eDate, eName, eStatus, eNum, eKey].forEach((e) => e.remove());
 
 // 研究ID 用 13px（app.js 里是 inline font-size:13px，这里校验 app.js 确实这么写）
+// 注意：rw150 后面可能还跟着别的类（如 col-detail，用于「隐藏明细列」开关），
+// 所以不能要求 class 属性在 rw150 处立刻闭合。
 const appJs = fs.readFileSync(path.join(APP_DIR, "app.js"), "utf8");
-check("表格·研究ID 渲染时使用 13px", /rw150"\s*style="color:var\(--steel\);font-size:13px"/.test(appJs), true);
+check(
+  "表格·研究ID 渲染时使用 13px",
+  /rw150\b[^>]*style="color:var\(--steel\);font-size:13px"/.test(appJs),
+  true
+);
 
 // ---------- 4. 防回归：状态列必须挂 .status 类 ----------
 console.log("\n[防回归]");

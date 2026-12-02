@@ -1367,6 +1367,41 @@ const DetailPage = {
     Router.go("detail");
   },
 
+  /**
+   * 研究表明细列开关（周期费用 / 账单内测量 / 账单费用 / 研究ID）。
+   * 状态挂在**卡片元素**上而不是单元格上：renderStudies() 每次重写 #research-rows
+   * 的 innerHTML，单元格都是新建的；卡片是静态节点，class 不会被冲掉。
+   * 也刻意不用 CSS nth-child —— 列顺序以后一改就会错位。
+   */
+  _COLS_HIDDEN_KEY: "studyTableHideDetailCols",
+
+  isColsHidden() {
+    try {
+      return localStorage.getItem(DetailPage._COLS_HIDDEN_KEY) === "true";
+    } catch (_) {
+      return false;
+    }
+  },
+
+  applyColsState(hidden) {
+    const card = $("study-table-card");
+    if (card) card.classList.toggle("cols-collapsed", hidden);
+    const btn = $("study-cols-toggle");
+    if (!btn) return;
+    const key = hidden ? "study_cols_show" : "study_cols_hide";
+    btn.dataset.i18n = key; // 让 applyI18n() 在切换语言时回填对应文案
+    btn.textContent = Localized(key);
+    btn.setAttribute("aria-pressed", String(hidden));
+  },
+
+  toggleCols() {
+    const next = !DetailPage.isColsHidden();
+    try {
+      localStorage.setItem(DetailPage._COLS_HIDDEN_KEY, String(next));
+    } catch (_) {}
+    DetailPage.applyColsState(next);
+  },
+
   render() {
     const org = DetailPage.org;
     if (!org) return;
@@ -1422,10 +1457,10 @@ const DetailPage = {
             </span>
           </span>
           <span class="td rw140">${periodSuccessString}</span>
-          <span class="td rw140" style="color:${isPeriodCostHighlight ? "var(--orange-text)" : "inherit"}">${periodCostString}</span>
-          <span class="td rw140">${billingSuccessMeasurements}</span>
-          <span class="td rw130" style="color:${isCostHighlight ? "var(--orange-text)" : "inherit"}">${formatAmount(cost)}</span>
-          <span class="td rw150" style="color:var(--steel);font-size:13px">${escapeHTML(study.encryptedKey)}</span>
+          <span class="td rw140 col-detail" style="color:${isPeriodCostHighlight ? "var(--orange-text)" : "inherit"}">${periodCostString}</span>
+          <span class="td rw140 col-detail">${billingSuccessMeasurements}</span>
+          <span class="td rw130 col-detail" style="color:${isCostHighlight ? "var(--orange-text)" : "inherit"}">${formatAmount(cost)}</span>
+          <span class="td rw150 col-detail" style="color:var(--steel);font-size:13px">${escapeHTML(study.encryptedKey)}</span>
         </div>`;
       })
       .join("");
@@ -1654,6 +1689,8 @@ const DetailPage = {
     $("d-deposits-edit").addEventListener("click", () => DetailPage.editDeposits());
     $("d-unitprice-edit").addEventListener("click", () => DetailPage.editUnitPrice());
     $("d-billingdate-edit").addEventListener("click", () => DetailPage.editBillingDate());
+    $("study-cols-toggle").addEventListener("click", () => DetailPage.toggleCols());
+    DetailPage.applyColsState(DetailPage.isColsHidden());
   },
 };
 
