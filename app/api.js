@@ -840,7 +840,7 @@ const APIClient = {
     await Promise.all(
       SharedUsers.map(async (user) => {
         try {
-          const studies = await this.getStudies(user.orgName, user.region, 25);
+          const studies = await this.getStudies(user.orgName, user.region, 40);
           studiesDic[user.orgName + Region.tag(user.region)] = studies;
         } catch (error) {
           errors.push(error);
