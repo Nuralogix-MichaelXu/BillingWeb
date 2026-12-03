@@ -810,11 +810,11 @@ const APIClient = {
   },
 
   /* -------------------------------------------------------- GET /studies */
-  async getStudies(orgName, region, limit) {
+  async getStudies(orgName, region) {
     const data = await this.sendRequestWithTokenRefresh({
       urlString: Region.host(region) + "/studies",
       method: "GET",
-      urlParameters: { Limit: limit },
+      urlParameters: null,
       body: null,
       headers: this.authHeader(orgName + Region.tag(region)),
       key: orgName + Region.tag(region),
@@ -840,7 +840,7 @@ const APIClient = {
     await Promise.all(
       SharedUsers.map(async (user) => {
         try {
-          const studies = await this.getStudies(user.orgName, user.region, 40);
+          const studies = await this.getStudies(user.orgName, user.region);
           studiesDic[user.orgName + Region.tag(user.region)] = studies;
         } catch (error) {
           errors.push(error);
