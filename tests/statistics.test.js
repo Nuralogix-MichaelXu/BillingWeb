@@ -134,6 +134,63 @@ function cardDates() {
   els["stats-back"].fire("click");
   check("返回按钮回到组织列表", get("AppState").currentPage, "list");
 
+  /* ---------- 5. 「高级指标 / 基础指标」维度 ----------
+   * 规则：某公司的研究名**过半采用「高级/基础」这套命名**时，该公司卡的两个分类块
+   * 改用 高级指标测量 / 基础指标测量；顶部「共计」始终仍是 30s/5s。
+   * ⚠️ 不能按「含高级的条数过半」判断：这类公司是高级/基础成对建的，
+   *    高级正好占一半（pair_01 就是这种实况，来自 xingchuang 的真实数据形态）。 */
+  run(`
+    AppState.list.orgs = [
+      stOrg("adv_01", [
+        stName("高级指标 A", 1, 100, 10),
+        stName("高级指标 B", 1, 50, 5),
+        stName("普通指标 C", 1, 30, 3),
+      ]),
+      stOrg("half_01", [
+        stName("高级指标 D", 1, 10, 1),
+        stName("普通指标 E", 1, 20, 2),
+      ]),
+      stOrg("pair_01", [
+        stName("MAI08A_安卓_高级指标", 2, 40, 4),
+        stName("MAI08A_安卓_基础指标", 2, 10, 1),
+        stName("MAI09A_安卓_高级指标", 2, 60, 6),
+        stName("MAI09A_安卓_基础指标", 2, 20, 2),
+      ]),
+    ];
+    AppState.list.isPeriodNone = true;
+  `);
+  els["stat-btn"].fire("click");
+  await h.waitFor('AppState.currentPage === "statistics"');
+
+  check("高级：名称含「高级」判为高级指标", get("statisticsIsAdvancedStudy")("高级指标 A"), true);
+  check("高级：名称不含「高级」判为基础指标", get("statisticsIsAdvancedStudy")("Study A"), false);
+  check("高级：顶部共计仍用 30s 维度", els["stats-f-title"].textContent, "30s测量");
+  check("高级：顶部共计仍用 5s 维度", els["stats-s-title"].textContent, "5s测量");
+  check("高级：共计 30s 次数不受影响", els["stats-f-count"].textContent, "· 测量次数:  340");
+  check("高级：共计 5s 次数不受影响", els["stats-s-count"].textContent, "· 测量次数:  0");
+
+  const cardOf = (name) =>
+    statsHtml().split('class="stats-card"').find((p) => p.includes(`公司名称: ${name}`)) || "";
+  const advCard = cardOf("adv");
+  const halfCard = cardOf("half");
+  const pairCard = cardOf("pair");
+  check("高级：高级/基础命名可识别", get("statisticsIsTierNamedStudy")("MAI08A_安卓_基础指标"), true);
+  check("高级：老命名不属于这套体系", get("statisticsIsTierNamedStudy")("Study B 5s"), false);
+  check("高级：过半公司出现「高级指标测量」", advCard.includes("高级指标测量"), true);
+  check("高级：过半公司出现「基础指标测量」", advCard.includes("基础指标测量"), true);
+  check("高级：高级指标次数=150", advCard.includes("· 测量次数:  150"), true);
+  check("高级：基础指标次数=30", advCard.includes("· 测量次数:  30"), true);
+  check("高级：过半公司不再显示 30s 维度", advCard.includes("30s测量"), false);
+  // 成对命名（高级/基础各一半）——xingchuang 的实况，必须切换
+  check("高级：高级/基础成对也切换", pairCard.includes("高级指标测量"), true);
+  check("高级：成对时高级指标次数=100", pairCard.includes("· 测量次数:  100"), true);
+  check("高级：成对时基础指标次数=30", pairCard.includes("· 测量次数:  30"), true);
+  check("高级：成对时不再显示 30s 维度", pairCard.includes("30s测量"), false);
+  // 名字不在这套体系里 → 只是恰好一半，不切换
+  check("高级：命名体系不过半仍保持 30s 维度", halfCard.includes("30s测量"), true);
+  check("高级：命名体系不过半仍保持 5s 维度", halfCard.includes("5s测量"), true);
+  check("高级：命名体系不过半不出现高级指标", halfCard.includes("高级指标测量"), false);
+
   console.log(results.join("\n"));
   const failed = results.filter((x) => x.startsWith("FAIL"));
   console.log(`\n通过 ${results.length - failed.length}/${results.length}`);

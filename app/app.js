@@ -1745,6 +1745,26 @@ function statisticsIs5sStudy(studyName) {
   return studyName.toLowerCase().includes("5s");
 }
 
+/**
+ * 研究名含 "高级" → 归入「高级指标测量」，否则「基础指标测量」。
+ * 只有在**公司**的研究名整体采用「高级/基础」这套命名时才会启用（见 companyAggregates），
+ * 顶部「共计」始终沿用 30s/5s，不受影响。
+ */
+function statisticsIsAdvancedStudy(studyName) {
+  return (studyName || "").includes("高级");
+}
+
+/**
+ * 研究名是否采用「高级指标 / 基础指标」这套命名。
+ * 判据**不能**写成「含高级的条数过半」：这类公司的研究是高级/基础**成对**建的，
+ * 高级正好占一半，严格过半永远不成立（xingchuang 就是 3 高级 + 3 基础）。
+ * 所以按「名字落在这套命名体系里的占比」判断公司是否已换成新口径。
+ */
+function statisticsIsTierNamedStudy(studyName) {
+  const n = studyName || "";
+  return n.includes("高级") || n.includes("基础");
+}
+
 const StatisticsPage = {
   /** StatisticsTab：.custom（周期统计） / .bill（账单统计） */
   selectedTab: "custom",
@@ -1768,7 +1788,21 @@ const StatisticsPage = {
       const company = statisticsCompanyNameFrom(org.name);
       let agg = map.get(company);
       if (!agg) {
-        agg = { name: company, billingDate: org.billingDate, count30s: 0, cost30s: 0, count5s: 0, cost5s: 0 };
+        agg = {
+          name: company,
+          billingDate: org.billingDate,
+          count30s: 0,
+          cost30s: 0,
+          count5s: 0,
+          cost5s: 0,
+          // 「高级指标 / 基础指标」维度用：先按研究条数判断是否启用，再分别累加
+          studyTotal: 0,
+          tierStudyCount: 0,
+          countAdvanced: 0,
+          costAdvanced: 0,
+          countBasic: 0,
+          costBasic: 0,
+        };
         map.set(company, agg);
       }
       for (const study of org.studies) {
@@ -1788,6 +1822,16 @@ const StatisticsPage = {
           agg.count30s += successCount;
           agg.cost30s += cost;
         }
+        // 另一套维度（与 30s/5s 并行统计，互不影响）
+        agg.studyTotal += 1;
+        if (statisticsIsTierNamedStudy(study.Name)) agg.tierStudyCount += 1;
+        if (statisticsIsAdvancedStudy(study.Name)) {
+          agg.countAdvanced += successCount;
+          agg.costAdvanced += cost;
+        } else {
+          agg.countBasic += successCount;
+          agg.costBasic += cost;
+        }
       }
     }
     return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
@@ -1802,6 +1846,15 @@ const StatisticsPage = {
         cost30s: a.cost30s,
         count5s: a.count5s,
         cost5s: a.cost5s,
+        // 研究名过半采用「高级/基础」命名 → 该公司换成 高级/基础 维度。
+        // ⚠️ 判据是「高级**或**基础」的占比，不是「高级」的占比：这类公司的高级/基础
+        // 是成对建的，高级只占一半，用「高级过半」会永远不触发（xingchuang 的实况）。
+        // 与「全部研究」同名的老数据（Study A / Study B 5s）不会被误切。
+        advancedMode: a.studyTotal > 0 && a.tierStudyCount * 2 > a.studyTotal,
+        countAdvanced: a.countAdvanced,
+        costAdvanced: a.costAdvanced,
+        countBasic: a.countBasic,
+        costBasic: a.costBasic,
         totalCount: a.count30s + a.count5s,
         totalCost: a.cost30s + a.cost5s,
         billingDate: a.billingDate,
@@ -1875,8 +1928,20 @@ const StatisticsPage = {
       '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M3 3v18h18" stroke="#0064E0" stroke-width="2" stroke-linecap="round"/><path d="M7 15l4-5 3 3 5-7" stroke="#0064E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const rows = StatisticsPage.organizations()
       .map((item, i) => {
-        const c30 = StatisticsPage._blockTexts(item.count30s, item.cost30s);
-        const c5 = StatisticsPage._blockTexts(item.count5s, item.cost5s);
+        // 该公司「高级」过半时，两个分类块改用 高级/基础 指标；否则保持 30s/5s。
+        // 第三个块（全部测量）与顶部「共计」都不参与这套切换。
+        const first = item.advancedMode
+          ? StatisticsPage._blockTexts(item.countAdvanced, item.costAdvanced)
+          : StatisticsPage._blockTexts(item.count30s, item.cost30s);
+        const second = item.advancedMode
+          ? StatisticsPage._blockTexts(item.countBasic, item.costBasic)
+          : StatisticsPage._blockTexts(item.count5s, item.cost5s);
+        const firstTitle = item.advancedMode
+          ? Localized("statistics_advanced_measurement")
+          : Localized("statistics_30s_measurement");
+        const secondTitle = item.advancedMode
+          ? Localized("statistics_basic_measurement")
+          : Localized("statistics_5s_measurement");
         const ct = StatisticsPage._blockTexts(item.totalCount, item.totalCost);
         return `
       <div class="stats-card">
@@ -1888,8 +1953,8 @@ const StatisticsPage = {
         </div>
         <div class="stats-divider"></div>
         <div class="stats-blocks">
-          <div class="stats-block"><span class="t">${Localized("statistics_30s_measurement")}</span><span class="r">${c30.count}</span><span class="r">${c30.cost}</span></div>
-          <div class="stats-block"><span class="t">${Localized("statistics_5s_measurement")}</span><span class="r">${c5.count}</span><span class="r">${c5.cost}</span></div>
+          <div class="stats-block"><span class="t">${firstTitle}</span><span class="r">${first.count}</span><span class="r">${first.cost}</span></div>
+          <div class="stats-block"><span class="t">${secondTitle}</span><span class="r">${second.count}</span><span class="r">${second.cost}</span></div>
           <div class="stats-block"><span class="t">${Localized("statistics_all_measurement")}</span><span class="r">${ct.count}</span><span class="r">${ct.cost}</span></div>
         </div>
       </div>`;
