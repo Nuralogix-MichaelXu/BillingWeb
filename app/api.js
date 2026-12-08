@@ -916,12 +916,18 @@ const APIClient = {
    * APIClient.updateStudies
    * 依次处理每个组织；组织内最多 10 个并发任务（与 iOS TaskGroup 一致），
    * 每完成一个补一个新的，结果写入 study.totalSuccessMeasurements
+   *
+   * ⚠️ 终点必须按「开区间上界」发出去：接口的 EndDate 是「早于该时刻」，
+   * 而页面状态里的 endDate 是「该日 23:59:59」（可显示、可持久化的最后时刻）。
+   * 两者不能直接等同 —— 直接把 23:59:59 当 EndDate 会漏掉这一天最后一秒内的测量
+   * （见 model.js: toUTCStringExclusiveEnd 的说明）。所以这里是**唯一**的转换点，
+   * 页面侧的 endDate / endDateString / 持久化的 customPeriodEndDate 都不受影响。
    */
   async updateStudies(studyDic, billingDateDic = null, startDate = null, endDate = null, progress = () => {}) {
     let dateStr = null;
     let endDateStr = null;
     if (startDate) dateStr = toUTCString(startDate);
-    if (endDate) endDateStr = toUTCString(endDate);
+    if (endDate) endDateStr = toUTCStringExclusiveEnd(endDate);
 
     for (const key of Object.keys(studyDic)) {
       const studies = studyDic[key];

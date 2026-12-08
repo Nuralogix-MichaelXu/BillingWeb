@@ -31,6 +31,27 @@ const d = get("new Date(2026, 8, 15, 13, 20, 5)");
 check("yyyyMMddDateString", get(`yyyyMMddDateString(new Date(2026,8,15))`), "2026.09.15");
 check("yyyyMMddhhmmssDateString2（yyyy-MM-dd HH:mm:ss）", get(`yyyyMMddhhmmssDateString2(new Date(2026,8,15,13,20,5))`), "2026-09-15 13:20:05");
 check("toUTCString", get(`toUTCString(new Date(2026,8,15,13,20,5))`), "2026-09-15T05:20:05.000Z");
+/* 周期终点：必须发「次日 00:00」这个开区间上界，23:59:59 会漏掉当天最后一秒 */
+check(
+  "toUTCStringExclusiveEnd·D日23:59:59 → D+1日00:00",
+  get(`toUTCStringExclusiveEnd(new Date(2026,8,30,23,59,59))`),
+  get(`toUTCString(new Date(2026,9,1))`)
+);
+check(
+  "toUTCStringExclusiveEnd·已覆盖当天最后一毫秒",
+  get(`toUTCString(new Date(2026,8,30,23,59,59,999)) < toUTCStringExclusiveEnd(new Date(2026,8,30,23,59,59))`),
+  true
+);
+check(
+  "toUTCStringExclusiveEnd·now(非零点) → 次日00:00",
+  get(`toUTCStringExclusiveEnd(new Date(2026,8,30,11,3,20))`),
+  get(`toUTCString(new Date(2026,9,1))`)
+);
+check(
+  "toUTCStringExclusiveEnd·幂等（已是00:00不再加一天）",
+  get(`toUTCStringExclusiveEnd(new Date(2026,9,1))`),
+  get(`toUTCString(new Date(2026,9,1))`)
+);
 check("dateFromYyyyMMddString", get(`dateFromYyyyMMddString("2026.09.15").getTime()`), get("new Date(2026,8,15).getTime()"));
 check("timeIntervalToDateString（TimeInterval.toDateString → yyyy-MM-dd）", get("timeIntervalToDateString(1757000000)"), "2025-09-04");
 check("kInitialStartDate", get(`new Date(kInitialStartDate.getFullYear(), kInitialStartDate.getMonth(), kInitialStartDate.getDate()).getTime()`), get(`new Date(2020,0,1).getTime()`));

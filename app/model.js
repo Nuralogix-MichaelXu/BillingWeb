@@ -423,6 +423,35 @@ function toUTCString(date) {
     `T${_pad(date.getUTCHours())}:${_pad(date.getUTCMinutes())}:${_pad(date.getUTCSeconds())}.${ms}Z`
   );
 }
+/**
+ * 周期终点的**开区间上界**：接口的 `EndDate` 语义是「早于该时刻」，
+ * 所以要「统计到 D 日为止」必须传 **D+1 日 00:00:00**，不能传 D 日 23:59:59。
+ *
+ * 为什么 23:59:59 会少数据：23:59:59.000 与真正的一天终点之间还剩 999ms，
+ * 落在 [23:59:59.000, 24:00:00.000) 里的那一次测量就永远查不到 ——
+ * 现象正是「周期内成功测量比实际少一次」。而且这不是仅此一次：
+ * 昨天 / 前天 / 上周 / 上月 / 自定义截止日，凡是用 endOfDay 拼出来的终点
+ * 都在末尾留了同一个 1 秒的洞。
+ *
+ * 为什么用「次日 00:00」而不是「23:59:59.999」：接口不一定保留毫秒
+ * （截断到整秒时 .999 会退化成 .000，等于没改）；而次日 00:00 即使被截断
+ * 也仍是 00:00，对「早于」判据来说覆盖到的是同一个完整的一天。
+ * 趋势页（AnalysisView 的日/月桶）一直就是这么传的，且已与真机数据逐点对齐，
+ * 统一到同一口径后，列表页与趋势页对同一天也不会再差一次。
+ *
+ * 幂等：入参已经是本地 00:00:00.000 时视为「调用方给的就是开区间上界」，原样返回，
+ * 避免调用方与 API 层各加一天、把区间撑大。
+ */
+function toUTCStringExclusiveEnd(date) {
+  const alreadyMidnight =
+    date.getHours() === 0 &&
+    date.getMinutes() === 0 &&
+    date.getSeconds() === 0 &&
+    date.getMilliseconds() === 0;
+  if (alreadyMidnight) return toUTCString(date);
+  return toUTCString(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1));
+}
+
 /** String.dateFromYyyyMMddString（ICU DateFormatter "yyyy.MM.dd" / "MM/dd/yyyy" 语义） */
 function dateFromYyyyMMddString(str) {
   const cn = LanguageManager.isCNLanguage();
