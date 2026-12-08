@@ -1402,6 +1402,85 @@ const DetailPage = {
     DetailPage.applyColsState(next);
   },
 
+  /**
+   * 研究表导出的列定义。
+   * 与页面展示一致，但按需求去掉「账单内测量 / 账单费用 / 研究ID」三列。
+   * ⚠️ 与上面「隐藏明细列」开关**无关**：那个只是视觉折叠，导出列是固定的。
+   */
+  _EXPORT_COLUMNS: [
+    { titleKey: "created_date", type: "text", width: 14 },
+    { titleKey: "study_name", type: "text", width: 36 },
+    { titleKey: "status", type: "text", width: 10 },
+    { titleKey: "unit_price_label", type: "price", width: 12 },
+    { titleKey: "period_success", type: "int", width: 16 },
+    { titleKey: "period_cost", type: "money", width: 14 },
+  ],
+
+  /** 组装导出数据（纯函数，不碰 DOM，便于测试） */
+  buildStudyExport() {
+    const org = DetailPage.org;
+    if (!org) return null;
+    const unitPriceOf = (s) => s.unitPrice ?? org.unitPrice;
+    const num = (v) => (v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
+    const studies = org.studies || [];
+    return {
+      columns: DetailPage._EXPORT_COLUMNS.map((c) => ({
+        title: Localized(c.titleKey),
+        type: c.type,
+        width: c.width,
+      })),
+      rows: studies.map((s) => [
+        s.createdDateString ?? "",
+        s.Name ?? "",
+        s.statusString ?? "",
+        num(unitPriceOf(s)),
+        num(s.periodSuccessMeasurements),
+        num(s.periodCost),
+      ]),
+      total: [
+        `${Localized("summary_total")} (${studies.length})`,
+        "—",
+        "—",
+        "—",
+        num(org.periodSuccess),
+        num(org.periodCost),
+      ],
+    };
+  },
+
+  /** 「下载表格」：把当前研究表导出为 .xlsx */
+  downloadStudies() {
+    const data = DetailPage.buildStudyExport();
+    if (!data) return;
+    const bytes = xlsxBuild({
+      sheetName: Localized("study_table_title"),
+      columns: data.columns,
+      rows: data.rows,
+      total: data.total,
+    });
+    const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = DetailPage.exportFileName();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    // 立刻 revoke 在部分浏览器会让下载失败，延后回收
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  },
+
+  /** 文件名：研究表_<组织名>_YYYYMMDD.xlsx（去掉文件名不允许的字符） */
+  exportFileName() {
+    const org = DetailPage.org;
+    const safe = String(org?.name ?? "")
+      .replace(/[\\/:*?"<>|\s]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${_pad(d.getMonth() + 1)}${_pad(d.getDate())}`;
+    return `${Localized("study_table_title")}${safe ? "_" + safe : ""}_${stamp}.xlsx`;
+  },
+
   render() {
     const org = DetailPage.org;
     if (!org) return;
@@ -1690,6 +1769,7 @@ const DetailPage = {
     $("d-unitprice-edit").addEventListener("click", () => DetailPage.editUnitPrice());
     $("d-billingdate-edit").addEventListener("click", () => DetailPage.editBillingDate());
     $("study-cols-toggle").addEventListener("click", () => DetailPage.toggleCols());
+    $("study-download").addEventListener("click", () => DetailPage.downloadStudies());
     DetailPage.applyColsState(DetailPage.isColsHidden());
   },
 };

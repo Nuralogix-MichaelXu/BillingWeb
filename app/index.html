@@ -186,6 +186,7 @@ button:disabled{cursor:not-allowed;opacity:.45}
 .settings-item svg{color:var(--charcoal);flex:none}
 .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px;font-weight:600;color:var(--ink-deep);margin-top:4px}
 .section-title-main{display:flex;align-items:center;gap:8px}
+.section-actions{display:flex;align-items:center;gap:8px;flex:none}
 .section-action{font-family:var(--font-cn);font-size:12px;font-weight:500;padding:5px 12px;color:var(--steel)}
 .section-action:hover{color:var(--charcoal)}
 /* 研究表：隐藏明细列（周期费用 / 账单内测量 / 账单费用 / 研究ID）
@@ -497,7 +498,7 @@ button:disabled{cursor:not-allowed;opacity:.45}
       </div>
     </div>
 
-    <div class="section-title" data-page-node-id="X2KWdSDHSRaJclHeaaC020"><span class="section-title-main"><span data-i18n="study_table_title">研究表</span><span class="refreshing" id="study-refreshing" data-page-node-id="aHi2vifMhhD7h94X0jEUXW"></span></span><button type="button" class="btn-mini section-action" id="study-cols-toggle" data-i18n="study_cols_hide" data-i18n-title="study_cols_hint" title="切换「周期费用 / 账单内测量 / 账单费用 / 研究ID」四列的显示">隐藏明细列</button></div>
+    <div class="section-title" data-page-node-id="X2KWdSDHSRaJclHeaaC020"><span class="section-title-main"><span data-i18n="study_table_title">研究表</span><span class="refreshing" id="study-refreshing" data-page-node-id="aHi2vifMhhD7h94X0jEUXW"></span></span><span class="section-actions"><button type="button" class="btn-mini section-action" id="study-cols-toggle" data-i18n="study_cols_hide" data-i18n-title="study_cols_hint" title="切换「周期费用 / 账单内测量 / 账单费用 / 研究ID」四列的显示">隐藏明细列</button><button type="button" class="btn-mini section-action" id="study-download" data-i18n="study_download_excel" data-i18n-title="study_download_hint" title="将研究表导出为 Excel（不含账单内测量、账单费用、研究ID）">下载表格</button></span></div>
     <div class="table-card" id="study-table-card" style="padding-bottom:0" data-page-node-id="UT65qXacpMirbub4v5iaKn">
       <div class="table-head" data-page-node-id="CmZiQk2wFg3cJ63jbI7zHv">
         <span class="th rw110" id="th-created" data-page-node-id="qGhjvDniQWfTFvtKJrk5qj">创建日期</span>
@@ -616,6 +617,7 @@ button:disabled{cursor:not-allowed;opacity:.45}
 
 <script src="./model.js"></script>
 <script src="./api.js"></script>
+<script src="./xlsx.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
